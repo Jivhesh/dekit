@@ -6,54 +6,74 @@
   "type": "object",
   "properties": {
     "procs": {
-      "type": "object",
       "description": "Processes to run. Only allowed in local config.",
-      "additionalProperties": {
-        "$ref": "#/definitions/procConfig"
-      }
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/procConfig"
+          }
+        },
+        {
+          "$ref": "#/definitions/selectAny"
+        }
+      ]
     },
     "server": {
-      "type": "string",
+      "$ref": "#/definitions/string",
       "description": "TCP address for the mprocs server to bind to (e.g. \"127.0.0.1:4040\")."
     },
     "hide_keymap_window": {
-      "type": "boolean",
+      "$ref": "#/definitions/boolean",
       "description": "Hide the pane at the bottom of the screen showing key bindings."
     },
     "mouse_scroll_speed": {
-      "type": "integer",
+      "$ref": "#/definitions/integer",
       "description": "Number of lines to scroll per one mouse scroll."
     },
     "scrollback": {
-      "type": "integer",
+      "$ref": "#/definitions/integer",
       "description": "Scrollback buffer size in lines. Default: 1000."
     },
     "proc_list_width": {
-      "type": "integer",
+      "$ref": "#/definitions/integer",
       "description": "Process list window width."
     },
     "proc_list_title": {
-      "type": "string",
+      "$ref": "#/definitions/string",
       "description": "Title shown above the process list."
     },
     "proc_log": {
       "$ref": "#/definitions/logConfig",
       "description": "Default logging config for processes. Per-process `log` values merge with this."
     },
+    "on_init": {
+      "$ref": "#/definitions/hook",
+      "description": "Event to fire when mprocs starts. Only allowed in local config."
+    },
     "on_all_finished": {
-      "$ref": "#/definitions/appEvent",
+      "$ref": "#/definitions/hook",
       "description": "Event to fire when all processes have finished."
     },
     "keymap_procs": {
-      "$ref": "#/definitions/keymap",
+      "oneOf": [
+        { "$ref": "#/definitions/keymap" },
+        { "$ref": "#/definitions/selectAny" }
+      ],
       "description": "Key bindings for process list."
     },
     "keymap_term": {
-      "$ref": "#/definitions/keymap",
+      "oneOf": [
+        { "$ref": "#/definitions/keymap" },
+        { "$ref": "#/definitions/selectAny" }
+      ],
       "description": "Key bindings for terminal window."
     },
     "keymap_copy": {
-      "$ref": "#/definitions/keymap",
+      "oneOf": [
+        { "$ref": "#/definitions/keymap" },
+        { "$ref": "#/definitions/selectAny" }
+      ],
       "description": "Key bindings for copy mode."
     }
   },
@@ -71,8 +91,11 @@
         {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/definitions/string"
           }
+        },
+        {
+          "$ref": "#/definitions/selectAny"
         },
         {
           "type": "object",
@@ -90,32 +113,36 @@
               ]
             },
             "cmd": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
+              "$ref": "#/definitions/strings",
               "description": "Array of command and args to run (exactly one of shell or cmd must be provided)."
             },
             "cwd": {
-              "type": "string",
+              "$ref": "#/definitions/string",
               "description": "Set working directory for the process. Prefix <CONFIG_DIR> will be replaced with the path of the directory where the config is located."
             },
             "env": {
-              "type": "object",
               "description": "Set env variables. Object keys are variable names. Assign variable to null, to clear variables inherited from parent process.",
-              "additionalProperties": {
-                "oneOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/definitions/selectOperator"
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/definitions/selectAny"
+                      }
+                    ]
                   }
-                ]
-              }
+                },
+                {
+                  "$ref": "#/definitions/selectAny"
+                }
+              ]
             },
             "add_path": {
               "description": "Add entries to the PATH environment variable.",
@@ -130,16 +157,16 @@
                   }
                 },
                 {
-                  "$ref": "#/definitions/selectOperator"
+                  "$ref": "#/definitions/selectAny"
                 }
               ]
             },
             "autostart": {
-              "type": "boolean",
+              "$ref": "#/definitions/boolean",
               "description": "Start process when mprocs starts. Default: true."
             },
             "autorestart": {
-              "type": "boolean",
+              "$ref": "#/definitions/boolean",
               "description": "Restart process when it exits. Default: false. Note: If process exits within 1 second of starting, it will not be restarted."
             },
             "stop": {
@@ -171,14 +198,14 @@
                   },
                   "required": ["cmd"],
                   "additionalProperties": false
+                },
+                {
+                  "$ref": "#/definitions/selectAny"
                 }
               ]
             },
             "deps": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
+              "$ref": "#/definitions/strings",
               "description": "Names of processes this process depends on."
             },
             "log": {
@@ -214,7 +241,7 @@
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
+              "$ref": "#/definitions/boolean",
               "description": "Enable or disable logging. Default: true."
             },
             "dir": {
@@ -224,6 +251,9 @@
                 },
                 {
                   "type": "null"
+                },
+                {
+                  "$ref": "#/definitions/selectAny"
                 }
               ],
               "description": "Directory for per-process log files."
@@ -235,20 +265,43 @@
                 },
                 {
                   "type": "null"
+                },
+                {
+                  "$ref": "#/definitions/selectAny"
                 }
               ],
               "description": "Log file path (relative to `dir` when both are set). Supports {name}, {id}, {pid}, {ts} placeholders. Default: \"{name}.log\"."
             },
             "mode": {
-              "enum": ["append", "truncate"],
+              "oneOf": [
+                {
+                  "enum": ["append", "truncate"]
+                },
+                {
+                  "$ref": "#/definitions/selectOperator"
+                }
+              ],
               "description": "Whether to append to or replace an existing log file. Default: \"append\"."
             },
             "append": {
-              "type": "boolean",
+              "$ref": "#/definitions/boolean",
               "description": "Deprecated alias for `mode`. true = append, false = truncate. Cannot be combined with `mode`."
             }
           },
           "additionalProperties": false
+        },
+        {
+          "$ref": "#/definitions/selectAny"
+        }
+      ]
+    },
+    "hook": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/appEvent"
+        },
+        {
+          "$ref": "#/definitions/selectAny"
         }
       ]
     },
@@ -392,7 +445,7 @@
       "description": "Keymap configuration. Allowed keys: `reset` and keybinds shaped like `<...>` (e.g. `<C-a>`, `<Enter>`).",
       "properties": {
         "reset": {
-          "type": "boolean",
+          "$ref": "#/definitions/boolean",
           "description": "Clear key bindings from previous levels."
         }
       },
@@ -405,15 +458,61 @@
             },
             {
               "$ref": "#/definitions/appEvent"
+            },
+            {
+              "$ref": "#/definitions/selectAny"
             }
           ]
         }
       },
       "additionalProperties": false
     },
+    "string": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/definitions/selectOperator"
+        }
+      ]
+    },
+    "strings": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/string"
+          }
+        },
+        {
+          "$ref": "#/definitions/selectAny"
+        }
+      ]
+    },
+    "integer": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "$ref": "#/definitions/selectAny"
+        }
+      ]
+    },
+    "boolean": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/definitions/selectAny"
+        }
+      ]
+    },
     "selectOperator": {
       "type": "object",
-      "description": "Operator for OS-specific configurations.",
+      "description": "Operator for OS-specific strings.",
       "properties": {
         "$select": {
           "description": "Parameter the select is targeting.",
@@ -427,6 +526,26 @@
       "patternProperties": {
         "^(windows|macos|linux|android|freebsd|openbsd|netbsd|dragonfly|solaris|illumos|ios)$": {
           "type": "string",
+          "description": "Value specific to OS."
+        }
+      },
+      "required": ["$select"],
+      "additionalProperties": false
+    },
+    "selectAny": {
+      "type": "object",
+      "description": "Operator for OS-specific values of any type.",
+      "properties": {
+        "$select": {
+          "description": "Parameter the select is targeting.",
+          "const": "os"
+        },
+        "$else": {
+          "description": "Default value used when no OS matches."
+        }
+      },
+      "patternProperties": {
+        "^(windows|macos|linux|android|freebsd|openbsd|netbsd|dragonfly|solaris|illumos|ios)$": {
           "description": "Value specific to OS."
         }
       },
